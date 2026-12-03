@@ -51,6 +51,8 @@ schema version.
 | `required_classes`     | string  | Comma-separated list of character classes the output is guaranteed to contain (or, for `entropy`, observed in the input).                   |
 | `warnings`             | array   | Strings describing non-fatal advisories (e.g. when `--allow-weak` bypassed the floor or when a compatibility flag was used).                |
 | `crack_time_estimates` | array   | Opt-in (set with `--show-crack-time`). Time-to-break estimates under named attacker profiles.                                               |
+| `pq_security_bits`     | number  | Opt-in (set with `--show-pq` or `--pq-category`). Grover bound: `entropy_bits / 2`. See [post-quantum fields](#post-quantum-fields).       |
+| `pq_category`          | integer | Opt-in (set with `--show-pq` or `--pq-category`). NIST PQC category equivalent: `0`, `1`, `3` or `5`. Serialized even when `0`.            |
 | `error`                | object  | Present only on the failure path. Carries a stable `code` (e.g. `E_ENTROPY_TOO_LOW`), an English `message`, and an optional curated `hint`. |
 
 ### Audit log additions
@@ -66,6 +68,31 @@ And omits:
 | Field      | Reason                                                                     |
 | ---------- | -------------------------------------------------------------------------- |
 | `password` | Plaintext is never written to the log. Use `password_sha256` to correlate. |
+
+## Post-quantum fields
+
+`--show-pq` adds two fields; `--pq-category N` adds the same fields and also
+fails the call (exit 3, `E_ENTROPY_TOO_LOW`) when the credential is below
+category `N`. `--allow-weak` never bypasses `--pq-category`.
+
+```json
+{
+  "entropy_bits": 256,
+  "pq_security_bits": 128,
+  "pq_category": 5
+}
+```
+
+| `pq_category` | Entropy needed | Reference (NIST PQC call for proposals) |
+| ------------- | -------------- | --------------------------------------- |
+| `0`           | < 128 bits     | Below Category 1                        |
+| `1`           | >= 128 bits    | Key search on AES-128                   |
+| `3`           | >= 192 bits    | Key search on AES-192                   |
+| `5`           | >= 256 bits    | Key search on AES-256                   |
+
+Categories 2 and 4 are defined by SHA-256/SHA-384 collision search and do
+not apply to random secrets. The reasoning and its limits are in
+[CRYPTO.md](CRYPTO.md#post-quantum).
 
 ## crack_time_estimates
 
@@ -129,7 +156,7 @@ Hints are advisory and may be empty for codes added in future versions.
   "error": {
     "code": "E_ENTROPY_TOO_LOW",
     "message": "policy: entropy below floor: 23.82 bits < floor 80.00",
-    "hint": "increase --length, choose a richer --charset, or pass --allow-weak (records a warning)"
+    "hint": "increase --length/--bytes/--words or choose a richer --charset; --allow-weak (records a warning) relaxes --min-entropy-bits but never --pq-category"
   }
 }
 ```

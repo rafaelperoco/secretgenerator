@@ -99,6 +99,22 @@ const TOOLS = [
             "include a `warnings` array documenting that the floor was bypassed. " +
             "Default false.",
         },
+        pqCategory: {
+          type: "integer",
+          enum: [0, 1, 3, 5],
+          description:
+            "Require a NIST post-quantum security category. Categories are defined by AES " +
+            "key-search difficulty, so a uniformly random secret needs >= 128 bits for " +
+            "Category 1, >= 192 for Category 3 and >= 256 for Category 5. The call fails " +
+            "when the requested shape is below the category; `allowWeak` does NOT bypass it. " +
+            "Implies `showPq`. Default 0 (off).",
+        },
+        showPq: {
+          type: "boolean",
+          description:
+            "Include `pq_security_bits` (Grover bound: entropy_bits / 2) and `pq_category` " +
+            "(0, 1, 3 or 5) in the result. Default false.",
+        },
       },
       additionalProperties: false,
     },
@@ -150,6 +166,15 @@ const TOOLS = [
           type: "boolean",
           description: "See `generate_password`. Default false.",
         },
+        pqCategory: {
+          type: "integer",
+          enum: [0, 1, 3, 5],
+          description: "See `generate_password`. Default 0 (off).",
+        },
+        showPq: {
+          type: "boolean",
+          description: "See `generate_password`. Default false.",
+        },
       },
       additionalProperties: false,
     },
@@ -161,7 +186,8 @@ const TOOLS = [
       "**Recommended for API tokens, OAuth client secrets, JWT signing keys, and any " +
       "machine-to-machine credential** — humans never see this string, so we don't waste " +
       "entropy on memorable charsets. Default: 32 bytes (256 bits) encoded as URL-safe " +
-      "base64 without padding (43 characters). Returns a schema-v1 JSON record.",
+      "base64 without padding (43 characters), which already meets NIST post-quantum " +
+      "Category 5 (pass `pqCategory: 5` to enforce it). Returns a schema-v1 JSON record.",
     inputSchema: {
       type: "object",
       properties: {
@@ -194,6 +220,15 @@ const TOOLS = [
             "Set to 0 to disable.",
         },
         allowWeak: {
+          type: "boolean",
+          description: "See `generate_password`. Default false.",
+        },
+        pqCategory: {
+          type: "integer",
+          enum: [0, 1, 3, 5],
+          description: "See `generate_password`. Default 0 (off).",
+        },
+        showPq: {
           type: "boolean",
           description: "See `generate_password`. Default false.",
         },
@@ -231,6 +266,15 @@ const TOOLS = [
           description: "Default 128. See `generate_secret`.",
         },
         allowWeak: {
+          type: "boolean",
+          description: "See `generate_password`. Default false.",
+        },
+        pqCategory: {
+          type: "integer",
+          enum: [0, 1, 3, 5],
+          description: "See `generate_password`. Default 0 (off).",
+        },
+        showPq: {
           type: "boolean",
           description: "See `generate_password`. Default false.",
         },
@@ -286,6 +330,12 @@ const TOOLS = [
         password: {
           type: "string",
           description: "The password to assess. Not echoed in the response.",
+        },
+        showPq: {
+          type: "boolean",
+          description:
+            "Include `pq_security_bits` and `pq_category` for the estimated entropy. " +
+            "See `generate_password`. Default false.",
         },
       },
       required: ["password"],
