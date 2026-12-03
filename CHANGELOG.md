@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0](https://github.com/rafaelperoco/secretgenerator/compare/v2.1.0...v2.2.0) (2026-12-03)
+
+
+### Added
+
+* post-quantum strength reporting and --pq-category enforcement ([#232](https://github.com/rafaelperoco/secretgenerator/issues/232)) ([104e257](https://github.com/rafaelperoco/secretgenerator/commit/104e257b58b44d7e0e468f5574e6d442bab0c773))
+
+
+### Fixed
+
+* **deps:** bump @hono/node-server from 2.0.12 to 2.1.5 in /mcp ([#198](https://github.com/rafaelperoco/secretgenerator/issues/198)) ([22687d5](https://github.com/rafaelperoco/secretgenerator/commit/22687d5d815fdc31a9b7dd8405b754f1063e4dca))
+* **deps:** bump @hono/node-server from 2.1.5 to 2.1.8 in /mcp ([#212](https://github.com/rafaelperoco/secretgenerator/issues/212)) ([1395ebe](https://github.com/rafaelperoco/secretgenerator/commit/1395ebed90126f93dd5192573c513170d0b828af))
+* **deps:** bump @modelcontextprotocol/sdk from 1.32.1 to 1.32.2 in /mcp ([#200](https://github.com/rafaelperoco/secretgenerator/issues/200)) ([b9bcd39](https://github.com/rafaelperoco/secretgenerator/commit/b9bcd39732d0831088cabe63c4da82c6a056bdbc))
+* **deps:** bump body-parser from 2.3.0 to 2.4.0 in /mcp ([#196](https://github.com/rafaelperoco/secretgenerator/issues/196)) ([dcbf0e5](https://github.com/rafaelperoco/secretgenerator/commit/dcbf0e569a36e62f9b0c5ba8ccf0f7c69eab47a3))
+* **deps:** bump fast-uri from 3.1.8 to 3.1.9 in /mcp ([#197](https://github.com/rafaelperoco/secretgenerator/issues/197)) ([72d3054](https://github.com/rafaelperoco/secretgenerator/commit/72d30540d8fb2c7e28191f8c3f2de34d08a3cd7a))
+* **deps:** bump github.com/spf13/pflag from 1.0.10 to 1.1.0 ([#204](https://github.com/rafaelperoco/secretgenerator/issues/204)) ([31aac04](https://github.com/rafaelperoco/secretgenerator/commit/31aac043530a431a46211838569983384cdf56f6))
+* **deps:** bump hono from 4.13.10 to 4.13.13 in /mcp ([#186](https://github.com/rafaelperoco/secretgenerator/issues/186)) ([cc24004](https://github.com/rafaelperoco/secretgenerator/commit/cc24004b427836dfeec72c5fefb16034c8e21a56))
+* **deps:** bump hono from 4.13.13 to 4.13.18 in /mcp ([#213](https://github.com/rafaelperoco/secretgenerator/issues/213)) ([bc217d3](https://github.com/rafaelperoco/secretgenerator/commit/bc217d32cb18b93efce383cb0c49f1f6174e0b56))
+* **deps:** bump ip-address from 10.7.2 to 10.7.4 in /mcp ([#195](https://github.com/rafaelperoco/secretgenerator/issues/195)) ([3f1f95c](https://github.com/rafaelperoco/secretgenerator/commit/3f1f95c0accff70715522f120b2cb77cd31a9dd8))
+* **deps:** bump zod from 4.4.2 to 4.6.7 in /mcp ([#194](https://github.com/rafaelperoco/secretgenerator/issues/194)) ([fd33159](https://github.com/rafaelperoco/secretgenerator/commit/fd331599abe8c2fd74c83436f0afa520b04f00ae))
+* read the release manifest from the repo root during the site build ([#182](https://github.com/rafaelperoco/secretgenerator/issues/182)) ([77e5c05](https://github.com/rafaelperoco/secretgenerator/commit/77e5c056febb2501cb796d5c05d7d3b897bee393))
+
 ## [Unreleased]
 
 ## [2.1.0](https://github.com/rafaelperoco/secretgenerator/compare/v2.0.0...v2.1.0) (2026-10-14)
