@@ -513,3 +513,27 @@ func mustValidUUID(t *testing.T, s string) {
 		t.Errorf("UUID %q does not match v4", s)
 	}
 }
+
+func TestE2E_PQCategory(t *testing.T) {
+	stdout, stderr, code := runKeygen(t, "secret", "--pq-category", "5", "--json")
+	if code != exitOK {
+		t.Fatalf("secret --pq-category 5: exit=%d stderr=%q", code, stderr)
+	}
+	out := decode(t, stdout)
+	if out.PQCategory == nil || *out.PQCategory != 5 || out.PQSecurityBits == nil || *out.PQSecurityBits != 128 {
+		t.Errorf("pq fields = %v/%v, want 5/128", out.PQCategory, out.PQSecurityBits)
+	}
+
+	stdout, _, code = runKeygen(t, "api-key", "--pq-category", "3", "--allow-weak", "--json")
+	if code != exitEntropyTooLow {
+		t.Errorf("api-key --pq-category 3: exit=%d, want 3", code)
+	}
+	if out := decode(t, stdout); out.Error == nil || out.Error.Code != "E_ENTROPY_TOO_LOW" || out.Password != "" {
+		t.Errorf("want E_ENTROPY_TOO_LOW envelope without a credential, got %+v", out)
+	}
+
+	_, _, code = runKeygenStdin(t, `{"bytes": 32, "pq_category": 2}`, "secret", "--stdin-params")
+	if code != exitInvalidArgs {
+		t.Errorf("invalid pq_category via stdin: exit=%d, want 2", code)
+	}
+}

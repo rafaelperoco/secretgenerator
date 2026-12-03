@@ -112,6 +112,16 @@
         }
       }
     },
+    "pq_security_bits": {
+      "description": "Optional opt-in field (set with --show-pq or --pq-category on the CLI). Grover bound for a uniformly random credential: entropy_bits / 2. Conservative: Grover's algorithm parallelizes poorly, so a real quantum attack costs more than this figure suggests.",
+      "type": "number",
+      "minimum": 0
+    },
+    "pq_category": {
+      "description": "Optional opt-in field (set with --show-pq or --pq-category on the CLI). NIST PQC security category the credential is equivalent to, judged by AES key-search difficulty: 1 (>= 128 bits of entropy, AES-128), 3 (>= 192, AES-192), 5 (>= 256, AES-256), or 0 when below Category 1. Categories 2 and 4 are defined by hash-collision search and never apply.",
+      "type": "integer",
+      "enum": [0, 1, 3, 5]
+    },
     "error": {
       "description": "Present only on the failure path when --json is set. Successful generations omit this field. The CLI exits with the integer exit code corresponding to the string code; agents should branch on the string code, which is stable across exit-code reshuffles. When error is present, the password / length / charset_id / charset_size / entropy_bits / algorithm fields are typically absent (the credential was not produced); the build-identity fields (subcommand, version, commit, build_date, request_id, timestamp_utc) remain populated for audit correlation.",
       "type": "object",

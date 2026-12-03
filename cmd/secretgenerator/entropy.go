@@ -24,6 +24,7 @@ type entropyOptions struct {
 	StdinParams          bool
 	RequireSchemaVersion int
 	ShowCrackTime        bool
+	ShowPQ               bool
 	Password             string
 	FromArg              bool
 	stdin                io.Reader
@@ -82,6 +83,8 @@ password (the caller already has it).`,
 		"if set, fail unless the output schema version matches this value")
 	cmd.Flags().BoolVar(&opts.ShowCrackTime, "show-crack-time", false,
 		"include crack-time estimates under named attacker profiles")
+	cmd.Flags().BoolVar(&opts.ShowPQ, "show-pq", false,
+		"include post-quantum strength (Grover bound and NIST PQC category) in the output")
 	return cmd
 }
 
@@ -157,6 +160,9 @@ func runEntropy(o entropyOptions) error {
 		if o.ShowCrackTime {
 			out.CrackTimeEstimates = projectCrackTimes(bits)
 		}
+		if o.ShowPQ {
+			out.PQSecurityBits, out.PQCategory = pqReport(bits)
+		}
 		return writeJSON(o.stdout, out)
 	}
 
@@ -165,6 +171,9 @@ func runEntropy(o entropyOptions) error {
 	}
 	if o.ShowCrackTime {
 		printCrackTime(o.stdout, bits)
+	}
+	if o.ShowPQ {
+		printPQ(o.stdout, bits)
 	}
 	return nil
 }

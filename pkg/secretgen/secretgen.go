@@ -76,6 +76,15 @@ func EstimateCrackTime(entropyBits float64) []CrackTimeEstimate {
 	return out
 }
 
+// PostQuantumSecurity reports how a uniformly random credential of the
+// given entropy fares against a quantum attacker. securityBits is the
+// Grover bound (entropyBits / 2); category is the NIST PQC security
+// category the credential is equivalent to (1, 3 or 5), or 0 below
+// Category 1. See docs/CRYPTO.md for the reasoning and its limits.
+func PostQuantumSecurity(entropyBits float64) (securityBits float64, category int) {
+	return policy.PQSecurityBits(entropyBits), policy.PQCategory(entropyBits)
+}
+
 // Errors callers may match with errors.Is.
 var (
 	ErrBelowEntropyFloor = policy.ErrBelowEntropyFloor
@@ -94,6 +103,7 @@ type PasswordOptions struct {
 	RequiredClasses string  // comma-separated: "lower,upper,digit,symbol"
 	MinEntropyBits  float64 // 0 selects the default floor (80); negative disables it
 	AllowWeak       bool    // permit below-floor with a warning
+	PQCategory      int     // NIST PQC category 1, 3 or 5 to require; 0 disables. AllowWeak does not bypass it
 }
 
 // Password generates a random password using a named charset. See
@@ -145,6 +155,9 @@ func Password(o PasswordOptions) (Result, error) {
 		warnings = append(warnings, fmt.Sprintf(
 			"entropy %.2f bits below floor %.2f (AllowWeak set)", bits, o.MinEntropyBits))
 	}
+	if pqErr := policy.EnforcePQCategory(bits, o.PQCategory); pqErr != nil {
+		return Result{}, pqErr
+	}
 
 	pw, err := generator.Generate(generator.Request{
 		Charset:         cs,
@@ -186,6 +199,7 @@ type SecretOptions struct {
 	Prefix         string  // optional fixed prefix (does not contribute to entropy)
 	MinEntropyBits float64 // 0 selects the default floor (128); negative disables it
 	AllowWeak      bool
+	PQCategory     int // NIST PQC category 1, 3 or 5 to require; 0 disables. AllowWeak does not bypass it
 }
 
 // Secret generates a high-entropy machine-readable secret. Recommended for
@@ -216,6 +230,9 @@ func Secret(o SecretOptions) (Result, error) {
 	if o.MinEntropyBits > 0 && bits < o.MinEntropyBits && o.AllowWeak {
 		warnings = append(warnings, fmt.Sprintf(
 			"entropy %.2f bits below floor %.2f (AllowWeak set)", bits, o.MinEntropyBits))
+	}
+	if pqErr := policy.EnforcePQCategory(bits, o.PQCategory); pqErr != nil {
+		return Result{}, pqErr
 	}
 
 	raw := make([]byte, o.Bytes)
@@ -254,6 +271,7 @@ type APIKeyOptions struct {
 	Length         int     // default 32; length of the base62 body
 	MinEntropyBits float64 // 0 selects the default floor (128); negative disables it
 	AllowWeak      bool
+	PQCategory     int // NIST PQC category 1, 3 or 5 to require; 0 disables. AllowWeak does not bypass it
 }
 
 // APIKey generates a token with a fixed prefix and a base62 random body
@@ -291,6 +309,9 @@ func APIKey(o APIKeyOptions) (Result, error) {
 		warnings = append(warnings, fmt.Sprintf(
 			"entropy %.2f bits below floor %.2f (AllowWeak set)", bits, o.MinEntropyBits))
 	}
+	if pqErr := policy.EnforcePQCategory(bits, o.PQCategory); pqErr != nil {
+		return Result{}, pqErr
+	}
 
 	body, err := generator.Generate(generator.Request{Charset: cs, Length: o.Length})
 	if err != nil {
@@ -324,6 +345,7 @@ type PassphraseOptions struct {
 	DigitSuffix    bool    // compatibility flag — emits a warning
 	MinEntropyBits float64 // 0 selects the default floor (80); negative disables it
 	AllowWeak      bool
+	PQCategory     int // NIST PQC category 1, 3 or 5 to require; 0 disables. AllowWeak does not bypass it
 }
 
 // Passphrase generates a diceware passphrase from the EFF Large Wordlist.
@@ -355,6 +377,9 @@ func Passphrase(o PassphraseOptions) (Result, error) {
 	if o.MinEntropyBits > 0 && bits < o.MinEntropyBits && o.AllowWeak {
 		warnings = append(warnings, fmt.Sprintf(
 			"entropy %.2f bits below floor %.2f (AllowWeak set)", bits, o.MinEntropyBits))
+	}
+	if pqErr := policy.EnforcePQCategory(bits, o.PQCategory); pqErr != nil {
+		return Result{}, pqErr
 	}
 	if o.Capitalize {
 		warnings = append(warnings,

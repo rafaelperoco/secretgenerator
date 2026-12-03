@@ -34,6 +34,7 @@ type stdinSecretRequest struct {
 	Prefix               *string  `json:"prefix,omitempty"`
 	MinEntropyBits       *float64 `json:"min_entropy_bits,omitempty"`
 	AllowWeak            *bool    `json:"allow_weak,omitempty"`
+	PQCategory           *int     `json:"pq_category,omitempty"`
 	RequireSchemaVersion *int     `json:"require_schema_version,omitempty"`
 }
 
@@ -67,6 +68,7 @@ URLs, HTTP headers, environment variables, and JSON payloads.`,
 		"minimum acceptable entropy in bits; 0 disables. Default 128 follows NIST SP 800-131A target")
 	cmd.Flags().BoolVar(&opts.AllowWeak, "allow-weak", false,
 		"permit generation below the entropy floor (emits a warning)")
+	addPQCategoryFlag(cmd, &opts.commonOpts)
 	addCommonFlags(cmd, &opts.commonOpts)
 	return cmd
 }
@@ -79,6 +81,10 @@ func runSecret(o secretOptions) error {
 			return e.fail(ExitInvalidArgs, err)
 		}
 		applyStdinSecret(&o, req)
+		// errCtx holds a copy of commonOpts taken before stdin was applied;
+		// refresh it so emit() sees stdin-supplied require_schema_version
+		// and pq_category.
+		e.c = o.commonOpts
 	}
 
 	if err := limits.CheckPositive(o.Bytes, limits.MaxSecretBytes, "bytes"); err != nil {
@@ -96,6 +102,9 @@ func runSecret(o secretOptions) error {
 	if o.MinEntropyBits > 0 && bits < o.MinEntropyBits && o.AllowWeak {
 		warnings = append(warnings,
 			fmt.Sprintf("entropy %.2f bits below floor %.2f (allow-weak set)", bits, o.MinEntropyBits))
+	}
+	if pqErr := enforcePQCategory(e, bits); pqErr != nil {
+		return pqErr
 	}
 
 	raw := make([]byte, o.Bytes)
@@ -174,6 +183,9 @@ func applyStdinSecret(o *secretOptions, r stdinSecretRequest) {
 	}
 	if r.AllowWeak != nil {
 		o.AllowWeak = *r.AllowWeak
+	}
+	if r.PQCategory != nil {
+		o.PQCategory = *r.PQCategory
 	}
 	if r.RequireSchemaVersion != nil {
 		o.RequireSchemaVersion = *r.RequireSchemaVersion

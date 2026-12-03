@@ -33,6 +33,7 @@ type stdinPasswordRequest struct {
 	RequiredClasses      *string  `json:"required_classes,omitempty"`
 	MinEntropyBits       *float64 `json:"min_entropy_bits,omitempty"`
 	AllowWeak            *bool    `json:"allow_weak,omitempty"`
+	PQCategory           *int     `json:"pq_category,omitempty"`
 	RequireSchemaVersion *int     `json:"require_schema_version,omitempty"`
 }
 
@@ -128,6 +129,7 @@ func addPasswordFlags(cmd *cobra.Command, opts *runOptions) {
 		"minimum acceptable entropy in bits; 0 disables")
 	cmd.Flags().BoolVar(&opts.AllowWeak, "allow-weak", false,
 		"permit generation below the entropy floor (emits a warning)")
+	addPQCategoryFlag(cmd, &opts.commonOpts)
 	addCommonFlags(cmd, &opts.commonOpts)
 }
 
@@ -145,6 +147,10 @@ func runPassword(o runOptions) error {
 			return e.fail(ExitInvalidArgs, err)
 		}
 		applyStdinPassword(&o, req)
+		// errCtx holds a copy of commonOpts taken before stdin was applied;
+		// refresh it so emit() sees stdin-supplied require_schema_version
+		// and pq_category.
+		e.c = o.commonOpts
 	}
 	if err := limits.CheckPositive(o.Length, limits.MaxPasswordLength, "length"); err != nil {
 		return e.fail(ExitInvalidArgs, err)
@@ -183,6 +189,9 @@ func runPassword(o runOptions) error {
 	if o.MinEntropyBits > 0 && bits < o.MinEntropyBits && o.AllowWeak {
 		warnings = append(warnings,
 			fmt.Sprintf("entropy %.2f bits below floor %.2f (allow-weak set)", bits, o.MinEntropyBits))
+	}
+	if pqErr := enforcePQCategory(e, bits); pqErr != nil {
+		return pqErr
 	}
 
 	pw, err := generator.Generate(generator.Request{
@@ -250,6 +259,9 @@ func applyStdinPassword(o *runOptions, r stdinPasswordRequest) {
 	}
 	if r.AllowWeak != nil {
 		o.AllowWeak = *r.AllowWeak
+	}
+	if r.PQCategory != nil {
+		o.PQCategory = *r.PQCategory
 	}
 	if r.RequireSchemaVersion != nil {
 		o.RequireSchemaVersion = *r.RequireSchemaVersion

@@ -23,7 +23,7 @@ const (
 // populate Error.Hint.
 var hints = map[string]string{
 	CodeInvalidArgs:     "check argument names and types; run `--help` to see the accepted shape",
-	CodeEntropyTooLow:   "increase --length, choose a richer --charset, or pass --allow-weak (records a warning)",
+	CodeEntropyTooLow:   "increase --length/--bytes/--words or choose a richer --charset; --allow-weak (records a warning) relaxes --min-entropy-bits but never --pq-category",
 	CodeRNGFailure:      "the OS entropy source returned an error; retry, and check that /dev/urandom or the equivalent is reachable",
 	CodeCharsetEmpty:    "--exclude removed too many runes; relax the exclusion or pick a larger --charset",
 	CodeClassImpossible: "--require-classes asks for a class the --charset cannot supply, or --length is shorter than the number of classes; pick a richer charset or longer length",
