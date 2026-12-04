@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.1](https://github.com/rafaelperoco/secretgenerator/compare/v2.2.0...v2.2.1) (2026-12-04)
+
+
+### Fixed
+
+* **deps:** bump Go toolchain to 1.26.11 for CVE-2026-111943 ([#233](https://github.com/rafaelperoco/secretgenerator/issues/233)) ([1f41628](https://github.com/rafaelperoco/secretgenerator/commit/1f416281b9d2524cbf21b5bd99d9ed454402ba0d))
+
 ## [2.2.0](https://github.com/rafaelperoco/secretgenerator/compare/v2.1.0...v2.2.0) (2026-12-03)
 
 
