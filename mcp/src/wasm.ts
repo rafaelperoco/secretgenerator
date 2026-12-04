@@ -40,6 +40,8 @@ export type Result = {
   timestamp_utc: string;
   warnings?: string[];
   crack_time_estimates?: CrackTimeEstimate[];
+  pq_security_bits?: number;
+  pq_category?: 0 | 1 | 3 | 5;
 };
 
 type ResultOrError = Result | { error: string };
@@ -60,6 +62,7 @@ export type GoBindings = {
   charsets: () => string[];
   attackerProfiles: () => AttackerProfile[];
   crackTimes: (bits: number) => CrackTimeEstimate[];
+  pqSecurity: (bits: number) => { pq_security_bits: number; pq_category: 0 | 1 | 3 | 5 };
   schemaVersion: number;
   version: string;
 };

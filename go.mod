@@ -2,7 +2,7 @@ module github.com/rafaelperoco/secretgenerator
 
 go 1.23
 
-toolchain go1.26.9
+toolchain go1.26.11
 
 require (
 	github.com/spf13/cobra v1.10.2

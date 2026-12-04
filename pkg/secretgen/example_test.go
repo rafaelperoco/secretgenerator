@@ -74,3 +74,11 @@ func ExampleEstimateCrackTime() {
 	// Output:
 	// number of profiles: 5
 }
+
+// A 32-byte secret already meets the strongest NIST post-quantum
+// category: Grover's algorithm halves its 256 bits to 128.
+func ExamplePostQuantumSecurity() {
+	bits, category := secretgen.PostQuantumSecurity(256)
+	fmt.Printf("grover bound: %.0f bits, NIST PQC category %d\n", bits, category)
+	// Output: grover bound: 128 bits, NIST PQC category 5
+}

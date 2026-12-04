@@ -47,6 +47,7 @@ func main() {
 		"charsets":         js.FuncOf(wrapCharsets),
 		"attackerProfiles": js.FuncOf(wrapAttackerProfiles),
 		"crackTimes":       js.FuncOf(wrapCrackTimes),
+		"pqSecurity":       js.FuncOf(wrapPQSecurity),
 		"schemaVersion":    js.ValueOf(audit.SchemaVersion),
 		"version":          js.ValueOf(browserVersion),
 	}))
@@ -145,11 +146,12 @@ func wrapPassword(_ js.Value, args []js.Value) any {
 		RequiredClasses: optString(o, "requiredClasses", ""),
 		MinEntropyBits:  optMinEntropy(o, "minEntropyBits"),
 		AllowWeak:       optBool(o, "allowWeak", false),
+		PQCategory:      optInt(o, "pqCategory", 0),
 	})
 	if err != nil {
 		return errToJS(err)
 	}
-	return resultToJS(res)
+	return withPQ(o, resultToJS(res), res.EntropyBits)
 }
 
 func wrapSecret(_ js.Value, args []js.Value) any {
@@ -163,11 +165,12 @@ func wrapSecret(_ js.Value, args []js.Value) any {
 		Prefix:         optString(o, "prefix", ""),
 		MinEntropyBits: optMinEntropy(o, "minEntropyBits"),
 		AllowWeak:      optBool(o, "allowWeak", false),
+		PQCategory:     optInt(o, "pqCategory", 0),
 	})
 	if err != nil {
 		return errToJS(err)
 	}
-	return resultToJS(res)
+	return withPQ(o, resultToJS(res), res.EntropyBits)
 }
 
 func wrapPassphrase(_ js.Value, args []js.Value) any {
@@ -182,11 +185,12 @@ func wrapPassphrase(_ js.Value, args []js.Value) any {
 		DigitSuffix:    optBool(o, "digitSuffix", false),
 		MinEntropyBits: optMinEntropy(o, "minEntropyBits"),
 		AllowWeak:      optBool(o, "allowWeak", false),
+		PQCategory:     optInt(o, "pqCategory", 0),
 	})
 	if err != nil {
 		return errToJS(err)
 	}
-	return resultToJS(res)
+	return withPQ(o, resultToJS(res), res.EntropyBits)
 }
 
 func wrapAPIKey(_ js.Value, args []js.Value) any {
@@ -200,11 +204,12 @@ func wrapAPIKey(_ js.Value, args []js.Value) any {
 		Length:         optInt(o, "length", 0),
 		MinEntropyBits: optMinEntropy(o, "minEntropyBits"),
 		AllowWeak:      optBool(o, "allowWeak", false),
+		PQCategory:     optInt(o, "pqCategory", 0),
 	})
 	if err != nil {
 		return errToJS(err)
 	}
-	return resultToJS(res)
+	return withPQ(o, resultToJS(res), res.EntropyBits)
 }
 
 // wrapPIN reimplements the CLI pin subcommand for browser use.
@@ -264,7 +269,7 @@ func wrapPIN(_ js.Value, args []js.Value) any {
 			fmt.Sprintf("PIN entropy is %.1f bits; safe only with verifier-side rate limiting", bits),
 		},
 	}
-	return resultToJS(res)
+	return withPQ(o, resultToJS(res), res.EntropyBits)
 }
 
 // wrapEntropy estimates the entropy of an existing password supplied
@@ -298,7 +303,7 @@ func wrapEntropy(_ js.Value, args []js.Value) any {
 		RequestID:       requestID,
 		TimestampUTC:    time.Now().UTC(),
 	}
-	return resultToJS(res)
+	return withPQ(o, resultToJS(res), res.EntropyBits)
 }
 
 // optMinEntropy maps the JS contract onto the Go API. An omitted field
@@ -371,3 +376,29 @@ var _ = words.EFFLargeWordCount
 // no other code path uses it in the wasm-only build (the secretgen
 // callers already use it, but explicit is safer).
 var _ = json.Marshal
+
+// withPQ adds the opt-in post-quantum fields (pq_security_bits,
+// pq_category) to a result object when the caller passed showPq: true or
+// a non-zero pqCategory, mirroring the CLI's --show-pq / --pq-category.
+func withPQ(opts, result js.Value, bits float64) js.Value {
+	if !optBool(opts, "showPq", false) && optInt(opts, "pqCategory", 0) == 0 {
+		return result
+	}
+	sec, cat := secretgen.PostQuantumSecurity(bits)
+	result.Set("pq_security_bits", sec)
+	result.Set("pq_category", cat)
+	return result
+}
+
+// wrapPQSecurity returns {pq_security_bits, pq_category} for a given
+// entropy in bits.
+func wrapPQSecurity(_ js.Value, args []js.Value) any {
+	if len(args) == 0 {
+		return errToJS(errors.New("pqSecurity: missing entropy bits argument"))
+	}
+	sec, cat := secretgen.PostQuantumSecurity(args[0].Float())
+	return js.ValueOf(map[string]any{
+		"pq_security_bits": sec,
+		"pq_category":      cat,
+	})
+}

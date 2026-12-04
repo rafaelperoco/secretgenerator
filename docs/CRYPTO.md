@@ -109,6 +109,64 @@ patterns (top-20 DataGenetics 2012 list, sequences, repetitions, calendar
 years), unlike user-chosen PINs which are heavily biased toward `0000`,
 `1234`, and birth years.
 
+## Post-quantum
+
+The NIST post-quantum migration (FIPS 203 ML-KEM, FIPS 204 ML-DSA, FIPS 205
+SLH-DSA) replaces RSA and elliptic-curve key exchange and signatures, which
+a cryptographically relevant quantum computer breaks outright with Shor's
+algorithm. **Uniformly random secrets are not in that blast radius.** The
+best known quantum attack on them is Grover's algorithm, which reduces an
+exhaustive search over 2^n values to about 2^(n/2) quantum iterations: a
+square-root speedup, not a break.
+
+NIST defines its PQC security categories by the cost of exactly that kind
+of search: Category 1 is "at least as hard as key search on AES-128",
+Category 3 references AES-192 and Category 5 references AES-256. A
+credential drawn uniformly from 2^n values is as hard to brute-force as an
+n-bit AES key, classically and under Grover alike, so its category follows
+from its entropy:
+
+| Subcommand (default)       | Entropy  | Grover bound | NIST PQC category equivalent |
+| -------------------------- | -------- | ------------ | ---------------------------- |
+| `secret` (32 bytes)        | 256 bits | 128 bits     | Category 5 (AES-256)         |
+| `api-key` (32 base62)      | 190 bits | 95 bits      | Category 1 (AES-128)         |
+| `password` (20 alphanum)   | 119 bits | 60 bits      | below Category 1             |
+| `passphrase` (8 EFF words) | 103 bits | 52 bits      | below Category 1             |
+
+`--show-pq` reports both figures (`pq_security_bits`, `pq_category`);
+`--pq-category 1|3|5` refuses to emit a credential below the requested
+category, and `--allow-weak` does not bypass it.
+
+How to read this:
+
+- **Machine secrets:** `secret` already meets Category 5 by default. If a
+  policy asks for "post-quantum" symmetric keys or tokens, pass
+  `--pq-category 5` to make that an enforced, auditable property instead
+  of an assumption. `api-key` needs `--length 43` (256.03 bits) for
+  Category 5.
+- **Passwords and passphrases** sit below Category 1 by design, and that is
+  fine: the realistic threat to them is classical GPU cracking of a stolen
+  hash, which the KDF (Argon2id, scrypt, bcrypt) and rate limiting address.
+  A quantum computer is not a cost-effective way to crack passwords.
+- **The Grover bound is conservative.** Grover's algorithm is inherently
+  sequential: splitting the search across M machines speeds it up by only
+  sqrt(M), and each iteration runs the full target function inside a
+  fault-tolerant quantum circuit. NIST's own analysis expects AES-128 to
+  remain secure; Category 5 is for data that must stay confidential for
+  decades.
+- **What still needs migrating** is everything asymmetric around these
+  secrets: the TLS key exchange that transports them, the signatures on
+  the tokens that carry them, and the release signatures on the binary
+  itself (see [Supply chain](#supply-chain)).
+
+### Supply chain
+
+Release artifacts are signed with cosign keyless (Sigstore Fulcio), which
+today issues ECDSA P-256 certificates. That is a classical signature and
+will need to move to a post-quantum scheme when Sigstore supports one. The
+SHA-256 checksums in `checksums.txt` are unaffected (Grover leaves 128-bit
+preimage resistance).
+
 ## What secretgenerator does not provide
 
 - **Key derivation.** Use Argon2id, scrypt, or PBKDF2-HMAC-SHA-256 (in that
@@ -117,10 +175,18 @@ years), unlike user-chosen PINs which are heavily biased toward `0000`,
   consumer's responsibility.
 - **Constant-time comparison.** Use `crypto/subtle.ConstantTimeCompare` to
   validate user-supplied credentials against a stored hash.
-- **Encryption.** Use `crypto/aes` with `crypto/cipher.NewGCM` for symmetric
-  encryption; `crypto/ed25519` for asymmetric signing; `crypto/ecdh` for
-  key exchange. secretgenerator's outputs are suitable as inputs to those
-  primitives but are not themselves encrypted.
+- **Encryption, key exchange and signatures.** Use `crypto/aes` with
+  `crypto/cipher.NewGCM` (AES-256 for long-lived data) for symmetric
+  encryption. For key exchange use ML-KEM (`crypto/mlkem`, FIPS 203,
+  Go 1.24+), preferably as the hybrid `X25519MLKEM768`, which Go's
+  `crypto/tls` negotiates by default since Go 1.24. For signatures use
+  ML-DSA (`crypto/mldsa`, FIPS 204, Go 1.27+). `crypto/ecdh` and
+  `crypto/ed25519` on their own are broken by Shor's algorithm and are
+  what the post-quantum migration replaces; keep them only as the classical
+  half of a hybrid. secretgenerator's outputs are suitable as inputs to
+  these primitives (for example, the 64 decoded bytes of
+  `secret --bytes 64 -E hex` form a valid ML-KEM seed) but are not
+  themselves encrypted.
 
 ## References
 
@@ -131,3 +197,7 @@ years), unlike user-chosen PINs which are heavily biased toward `0000`,
 - [OWASP ASVS V2](https://owasp.org/www-project-application-security-verification-standard/) — Authentication
 - [RFC 4122](https://datatracker.ietf.org/doc/html/rfc4122) — UUID
 - [EFF Large Wordlist](https://www.eff.org/dice) — 7776 words for passphrases (CC-BY-3.0)
+- [FIPS 203](https://doi.org/10.6028/NIST.FIPS.203) — ML-KEM key-encapsulation standard
+- [FIPS 204](https://doi.org/10.6028/NIST.FIPS.204) — ML-DSA digital-signature standard
+- [NIST PQC security categories](https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/evaluation-criteria/security-(evaluation-criteria)) — definitions of Categories 1-5
+- [Joint statement on the transition to post-quantum cryptography](https://www.anthropic.com/news/joint-statement-post-quantum-cryptography) — Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle, Dec 2026

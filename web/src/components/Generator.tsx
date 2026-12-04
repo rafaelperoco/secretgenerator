@@ -4,6 +4,7 @@ import {
   unwrap,
   type AttackerProfile,
   type CrackTimeEstimate,
+  type PQSecurity,
   type Result,
 } from "../lib/wasm";
 
@@ -12,7 +13,7 @@ type Subcommand = "password" | "passphrase" | "secret" | "api-key" | "pin";
 type State =
   | { kind: "loading" }
   | { kind: "error"; message: string }
-  | { kind: "ready"; result: Result; cracks: CrackTimeEstimate[] };
+  | { kind: "ready"; result: Result; cracks: CrackTimeEstimate[]; pq: PQSecurity };
 
 const DEFAULTS: Record<Subcommand, () => Promise<Result>> = {
   password: async () => {
@@ -87,7 +88,8 @@ export default function Generator({ initial = "password" }: GeneratorProps) {
         const result = await DEFAULTS[active]();
         if (cancelled) return;
         const cracks = m.crackTimes(result.entropy_bits);
-        setState({ kind: "ready", result, cracks });
+        const pq = m.pqSecurity(result.entropy_bits);
+        setState({ kind: "ready", result, cracks, pq });
       } catch (err) {
         if (!cancelled) {
           setState({
@@ -115,7 +117,8 @@ export default function Generator({ initial = "password" }: GeneratorProps) {
       const m = await loadWasm();
       const result = await DEFAULTS[active]();
       const cracks = m.crackTimes(result.entropy_bits);
-      setState({ kind: "ready", result, cracks });
+      const pq = m.pqSecurity(result.entropy_bits);
+      setState({ kind: "ready", result, cracks, pq });
       if (liveRegion.current) {
         liveRegion.current.textContent = "regenerated";
       }
@@ -252,6 +255,7 @@ export default function Generator({ initial = "password" }: GeneratorProps) {
             </div>
 
             <EntropyBar bits={state.result.entropy_bits} />
+            <PQLine pq={state.pq} />
 
             {state.result.warnings && state.result.warnings.length > 0 && (
               <div className="border-t border-[var(--color-line)] pt-3 grid gap-1">
@@ -383,6 +387,28 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
         {label}
       </div>
       <div>{value}</div>
+    </div>
+  );
+}
+
+// Post-quantum summary: the NIST PQC category the credential is equivalent
+// to (by AES key-search difficulty) and its Grover bound. See
+// docs/CRYPTO.md#post-quantum.
+function PQLine({ pq }: { pq: PQSecurity }) {
+  const label =
+    pq.pq_category > 0
+      ? `NIST PQC Category ${pq.pq_category} equivalent`
+      : "below NIST PQC Category 1";
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pt-3 border-t border-[var(--color-line)] text-[10px] font-mono min-w-0">
+      <span className="uppercase tracking-wider text-[var(--color-mute)]">post-quantum</span>
+      <span className="text-[var(--color-fg)]">
+        {label}
+        <span className="text-[var(--color-mute)]">
+          {" "}
+          · Grover bound {pq.pq_security_bits.toFixed(0)} bits
+        </span>
+      </span>
     </div>
   );
 }

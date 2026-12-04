@@ -28,6 +28,16 @@ export type Result = {
   timestamp_utc: string;
   warnings?: string[];
   crack_time_estimates?: CrackTimeEstimate[];
+  pq_security_bits?: number;
+  pq_category?: PQCategory;
+};
+
+/** NIST PQC security category equivalent; 0 means below Category 1. */
+export type PQCategory = 0 | 1 | 3 | 5;
+
+export type PQSecurity = {
+  pq_security_bits: number;
+  pq_category: PQCategory;
 };
 
 type ResultOrError = Result | { error: string };
@@ -39,6 +49,8 @@ export type PasswordOptions = {
   requiredClasses?: string;
   minEntropyBits?: number;
   allowWeak?: boolean;
+  pqCategory?: PQCategory;
+  showPq?: boolean;
 };
 
 export type SecretOptions = {
@@ -47,6 +59,8 @@ export type SecretOptions = {
   prefix?: string;
   minEntropyBits?: number;
   allowWeak?: boolean;
+  pqCategory?: PQCategory;
+  showPq?: boolean;
 };
 
 export type PassphraseOptions = {
@@ -56,6 +70,8 @@ export type PassphraseOptions = {
   digitSuffix?: boolean;
   minEntropyBits?: number;
   allowWeak?: boolean;
+  pqCategory?: PQCategory;
+  showPq?: boolean;
 };
 
 export type APIKeyOptions = {
@@ -64,6 +80,8 @@ export type APIKeyOptions = {
   length?: number;
   minEntropyBits?: number;
   allowWeak?: boolean;
+  pqCategory?: PQCategory;
+  showPq?: boolean;
 };
 
 export type PINOptions = {
@@ -92,6 +110,7 @@ type GoBindings = {
   charsets: () => string[];
   attackerProfiles: () => AttackerProfile[];
   crackTimes: (bits: number) => CrackTimeEstimate[];
+  pqSecurity: (bits: number) => PQSecurity;
   schemaVersion: number;
   version: string;
 };

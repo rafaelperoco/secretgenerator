@@ -77,6 +77,10 @@ func runPIN(o pinOptions) error {
 			return e.fail(ExitInvalidArgs, err)
 		}
 		applyStdinPIN(&o, req)
+		// errCtx holds a copy of commonOpts taken before stdin was applied;
+		// refresh it so emit() sees stdin-supplied require_schema_version
+		// and pq_category.
+		e.c = o.commonOpts
 	}
 	if o.Digits < 4 || o.Digits > limits.MaxPINDigits {
 		return e.fail(ExitInvalidArgs, fmt.Errorf("digits must be in 4..%d, got %d", limits.MaxPINDigits, o.Digits))

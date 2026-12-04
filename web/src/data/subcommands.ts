@@ -247,6 +247,10 @@ export const SUBCOMMANDS: SubcommandPage[] = [
         label: "64 bytes for HMAC-SHA-512 keys",
         cmd: "secretgenerator secret --bytes 64 --json",
       },
+      {
+        label: "Enforce NIST post-quantum Category 5",
+        cmd: "secretgenerator secret --pq-category 5 --json",
+      },
     ],
     snippets: [
       {
@@ -273,6 +277,10 @@ export const SUBCOMMANDS: SubcommandPage[] = [
       {
         q: "Is 32 bytes enough?",
         a: "Yes for almost everything. NIST SP 800-131A targets 128 bits of strength; 32 bytes (256 bits) gives a 2× safety margin. Use 64 bytes for HMAC-SHA-512 keys where the hash output size dictates the recommended key length.",
+      },
+      {
+        q: "Is this secret post-quantum safe?",
+        a: "Yes. Quantum computers break RSA and elliptic-curve cryptography (Shor's algorithm), not random secrets. The best quantum attack on a random secret is Grover's search, which halves its bits: 256 becomes 128, the same margin as AES-256, which NIST uses to define post-quantum Category 5. Pass --pq-category 5 to make that an enforced, audited property; --show-pq reports it.",
       },
     ],
   },
@@ -338,6 +346,10 @@ export const SUBCOMMANDS: SubcommandPage[] = [
       {
         q: "Should the prefix be counted toward entropy?",
         a: "No. The prefix is a public identifier; only the base62 body contributes entropy. Set --length to size the secret body alone.",
+      },
+      {
+        q: "Do API keys need a post-quantum migration?",
+        a: "Not the key itself. The default 32-character base62 body (~190 bits) is equivalent to NIST post-quantum Category 1 (Grover bound ~95 bits). For Category 5, use --length 43 (256 bits) and enforce it with --pq-category 5. What does need migrating is the asymmetric crypto around the key: the TLS key exchange that carries it and any signatures on tokens that wrap it.",
       },
     ],
   },
