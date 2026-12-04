@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.2](https://github.com/rafaelperoco/secretgenerator/compare/v2.2.1...v2.2.2) (2026-12-04)
+
+
+### Fixed
+
+* **deps:** bump cross-spawn from 7.0.6 to 7.1.2 in /mcp ([#236](https://github.com/rafaelperoco/secretgenerator/issues/236)) ([c80e2ec](https://github.com/rafaelperoco/secretgenerator/commit/c80e2eca5065f0312f128ad96b033c82fb525346))
+
 ## [2.2.1](https://github.com/rafaelperoco/secretgenerator/compare/v2.2.0...v2.2.1) (2026-12-04)
 
 
