@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -19,6 +20,8 @@ type commonOpts struct {
 	StdinParams          bool
 	RequireSchemaVersion int
 	ShowCrackTime        bool
+	ShowPQ               bool
+	PQCategory           int
 	stdin                io.Reader
 	stdout               io.Writer
 	stderr               io.Writer
@@ -47,6 +50,39 @@ func addCommonFlags(cmd *cobra.Command, o *commonOpts) {
 		"if set, fail unless the output schema version matches this value")
 	cmd.Flags().BoolVar(&o.ShowCrackTime, "show-crack-time", false,
 		"include crack-time estimates under named attacker profiles in the JSON output")
+	cmd.Flags().BoolVar(&o.ShowPQ, "show-pq", false,
+		"include post-quantum strength (Grover bound and NIST PQC category) in the output")
+}
+
+// addPQCategoryFlag wires --pq-category on the subcommands that generate
+// key-search-shaped credentials (password, passphrase, secret, api-key).
+// pin is deliberately excluded: no PIN can reach Category 1.
+func addPQCategoryFlag(cmd *cobra.Command, o *commonOpts) {
+	cmd.Flags().IntVar(&o.PQCategory, "pq-category", 0,
+		"require a NIST PQC security category: 1 (>=128 bits), 3 (>=192) or 5 (>=256); "+
+			"0 disables. Not bypassed by --allow-weak")
+}
+
+// enforcePQCategory applies --pq-category. A credential below the
+// requested category fails with ExitEntropyTooLow; an invalid category
+// value fails with ExitInvalidArgs.
+func enforcePQCategory(e errCtx, bits float64) error {
+	err := policy.EnforcePQCategory(bits, e.c.PQCategory)
+	if err == nil {
+		return nil
+	}
+	if errors.Is(err, policy.ErrBelowEntropyFloor) {
+		return e.fail(ExitEntropyTooLow, err)
+	}
+	return e.fail(ExitInvalidArgs, err)
+}
+
+// pqReport returns the opt-in post-quantum fields for a credential of the
+// given entropy, as pointers so a zero category still serializes.
+func pqReport(bits float64) (*float64, *int) {
+	sec := policy.PQSecurityBits(bits)
+	cat := policy.PQCategory(bits)
+	return &sec, &cat
 }
 
 // emit stamps the audit envelope and writes the result. Each subcommand
@@ -75,6 +111,9 @@ func emit(e errCtx, out audit.Output, password string) error {
 	if c.ShowCrackTime {
 		out.CrackTimeEstimates = projectCrackTimes(out.EntropyBits)
 	}
+	if c.ShowPQ || c.PQCategory != 0 {
+		out.PQSecurityBits, out.PQCategory = pqReport(out.EntropyBits)
+	}
 
 	if c.AuditLogPath != "" {
 		entry := audit.LogFromOutput(out, audit.SHA256Hex(password))
@@ -91,6 +130,11 @@ func emit(e errCtx, out audit.Output, password string) error {
 	}
 	if c.ShowCrackTime {
 		printCrackTime(c.stdout, out.EntropyBits)
+	}
+	// Plain mode prints only the credential unless --show-pq is explicit,
+	// so `secret --pq-category 5 > key` writes nothing but the key.
+	if c.ShowPQ {
+		printPQ(c.stdout, out.EntropyBits)
 	}
 	return nil
 }
@@ -167,4 +211,16 @@ func printCrackTime(w io.Writer, bits float64) {
 	for _, e := range policy.EstimateCrackTimes(bits) {
 		_, _ = fmt.Fprintf(w, "  %-30s %s\n", e.ProfileID, e.HumanReadable)
 	}
+}
+
+// printPQ renders the post-quantum report in plain mode after the
+// credential. Same best-effort contract as printCrackTime.
+func printPQ(w io.Writer, bits float64) {
+	cat := policy.PQCategory(bits)
+	label := "below Category 1 (needs >= 128 bits)"
+	if cat > 0 {
+		label = fmt.Sprintf("Category %d", cat)
+	}
+	_, _ = fmt.Fprintf(w, "\npost-quantum (Grover bound): %.2f bits\nNIST PQC category equivalent: %s\n",
+		policy.PQSecurityBits(bits), label)
 }

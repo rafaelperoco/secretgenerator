@@ -71,6 +71,7 @@ Pin the schema with `--require-schema-version=1`.
 secretgenerator password --json --show-crack-time
 secretgenerator passphrase --words 10 --separator -
 secretgenerator secret --bytes 32
+secretgenerator secret --pq-category 5 --json   # enforce NIST post-quantum Category 5
 secretgenerator api-key --prefix sk_live --length 40
 secretgenerator pin --digits 6 --acknowledge-low-entropy
 echo -n 'Tr0ub4dor&3' | secretgenerator entropy --show-crack-time
@@ -137,6 +138,11 @@ Full procedure including SLSA provenance verification: [docs/AUDIT.md](docs/AUDI
 - **Auditable provenance**: SLSA Level 3, cosign keyless signatures, CycloneDX SBOMs.
 - **Audit log** with SHA-256 password fingerprints (never plaintext).
 - **Time-to-break estimates** under five named attacker profiles.
+- **Post-quantum strength**: `--show-pq` reports the Grover bound and the NIST PQC
+  category a credential is equivalent to; `--pq-category 1|3|5` enforces one. The
+  default `secret` (256 bits) already meets Category 5. See
+  [docs/CRYPTO.md](docs/CRYPTO.md#post-quantum) for what the PQC migration does and
+  does not change for random secrets.
 
 ## Go library
 

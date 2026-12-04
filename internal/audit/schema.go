@@ -40,6 +40,10 @@ type Error struct {
 // Output is the JSON document emitted on stdout when --json is set. It is
 // also the basis (with the password redacted) for an audit-log entry.
 //
+// PQSecurityBits and PQCategory are pointers so that an opt-in report
+// (--show-pq or --pq-category) can emit a legitimate zero (a credential
+// below NIST PQC Category 1) while the fields stay absent by default.
+//
 // On the success path Error is nil and Password/Length/CharsetID/etc. are
 // populated. On the failure path Error is populated and Password is empty;
 // the build-identity fields (Version, Commit, BuildDate, RequestID,
@@ -64,6 +68,8 @@ type Output struct {
 	TimestampUTC       string              `json:"timestamp_utc"`
 	Warnings           []string            `json:"warnings,omitempty"`
 	CrackTimeEstimates []CrackTimeEstimate `json:"crack_time_estimates,omitempty"`
+	PQSecurityBits     *float64            `json:"pq_security_bits,omitempty"`
+	PQCategory         *int                `json:"pq_category,omitempty"`
 	Error              *Error              `json:"error,omitempty"`
 }
 
@@ -89,6 +95,8 @@ type LogEntry struct {
 	TimestampUTC       string              `json:"timestamp_utc"`
 	Warnings           []string            `json:"warnings,omitempty"`
 	CrackTimeEstimates []CrackTimeEstimate `json:"crack_time_estimates,omitempty"`
+	PQSecurityBits     *float64            `json:"pq_security_bits,omitempty"`
+	PQCategory         *int                `json:"pq_category,omitempty"`
 }
 
 // LogFromOutput projects an Output into a LogEntry, replacing the
@@ -114,5 +122,7 @@ func LogFromOutput(o Output, passwordSHA256 string) LogEntry {
 		TimestampUTC:       o.TimestampUTC,
 		Warnings:           o.Warnings,
 		CrackTimeEstimates: o.CrackTimeEstimates,
+		PQSecurityBits:     o.PQSecurityBits,
+		PQCategory:         o.PQCategory,
 	}
 }

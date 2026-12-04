@@ -23,6 +23,8 @@ All generation subcommands share these flags via `addCommonFlags`:
 | `--stdin-params`               | Read flags as a JSON object from stdin instead of argv. Avoids leaking sensitive flags to `ps(1)`.                                                                                                                                                                        |
 | `--require-schema-version <n>` | Fail with exit code 2 unless the binary's output schema matches `<n>`.                                                                                                                                                                                                    |
 | `--show-crack-time`            | Include `crack_time_estimates` in the JSON output and a human-readable summary in plain mode.                                                                                                                                                                             |
+| `--show-pq`                    | Include `pq_security_bits` (Grover bound) and `pq_category` (NIST PQC category equivalent) in the JSON output and a summary in plain mode. Also on `entropy`.                                                                                                               |
+| `--pq-category <1\|3\|5>`      | `password`, `passphrase`, `secret`, `api-key` only. Fail with exit 3 unless the credential meets NIST PQC Category 1 (>=128 bits), 3 (>=192) or 5 (>=256). Adds the `--show-pq` fields to JSON. `--allow-weak` does not bypass it.                                          |
 | `--help-json`                  | Emit a machine-readable JSON description of the command and its flags, then exit. Persistent on the root, available on every subcommand. Output mirrors the OpenAPI parameter shape so agents already familiar with OpenAPI can introspect without learning a new schema. |
 
 ## Exit codes
@@ -31,7 +33,7 @@ All generation subcommands share these flags via `addCommonFlags`:
 | ---- | ---------------------------------------------------------------------------------------------------------------------- |
 | 0    | Success                                                                                                                |
 | 2    | Invalid arguments, unknown charset, schema-version mismatch, audit-log write failure                                   |
-| 3    | Computed entropy is below the floor and `--allow-weak` was not set                                                     |
+| 3    | Computed entropy is below the floor and `--allow-weak` was not set, or below the requested `--pq-category`              |
 | 4    | RNG / entropy-source failure                                                                                           |
 | 5    | `--exclude` left the charset with fewer than 2 runes                                                                   |
 | 6    | Required classes cannot be satisfied (charset lacks a class, or length is shorter than the number of distinct classes) |
@@ -131,6 +133,9 @@ secretgenerator secret -b 64 -E hex --prefix "sk_live_"
 
 # JSON for piping to a secret manager.
 secretgenerator secret --json | jq -r .password | aws secretsmanager put-secret-value ...
+
+# Enforce NIST post-quantum Category 5 (the 32-byte default already meets it).
+secretgenerator secret --pq-category 5 --json | jq '{entropy_bits, pq_security_bits, pq_category}'
 ```
 
 ## api-key
@@ -215,6 +220,7 @@ printed. In `--json` mode, the password field is omitted from the schema.
 | `--stdin-params`           | false   |                                  |
 | `--require-schema-version` | 0       |                                  |
 | `--show-crack-time`        | false   | Include time-to-break estimates. |
+| `--show-pq`                | false   | Include post-quantum strength.   |
 
 ### Example
 
@@ -228,4 +234,10 @@ entropy: 72.10 bits
 time to crack (average case):
   online-throttled-v1            8.4e+09 millennia
   ...
+
+$ echo -n 'Tr0ub4dor&3' | secretgenerator entropy --show-pq
+72.10 bits
+
+post-quantum (Grover bound): 36.05 bits
+NIST PQC category equivalent: below Category 1 (needs >= 128 bits)
 ```

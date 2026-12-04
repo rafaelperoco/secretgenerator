@@ -273,3 +273,30 @@ func TestCharsetIDs(t *testing.T) {
 		}
 	}
 }
+
+func TestPQCategory_Library(t *testing.T) {
+	if _, err := Secret(SecretOptions{PQCategory: 5}); err != nil {
+		t.Errorf("default 32-byte secret must meet Category 5: %v", err)
+	}
+	if _, err := APIKey(APIKeyOptions{PQCategory: 3}); !errors.Is(err, ErrBelowEntropyFloor) {
+		t.Errorf("default api-key (~190 bits) must fail Category 3 with ErrBelowEntropyFloor, got %v", err)
+	}
+	if _, err := Passphrase(PassphraseOptions{PQCategory: 1, AllowWeak: true}); !errors.Is(err, ErrBelowEntropyFloor) {
+		t.Errorf("AllowWeak must not bypass PQCategory, got %v", err)
+	}
+	if _, err := Password(PasswordOptions{Length: 22, PQCategory: 1}); err != nil {
+		t.Errorf("22 alphanum chars (~131 bits) must meet Category 1: %v", err)
+	}
+	if _, err := Secret(SecretOptions{PQCategory: 2}); err == nil || errors.Is(err, ErrBelowEntropyFloor) {
+		t.Errorf("category 2 must be rejected as invalid, got %v", err)
+	}
+}
+
+func TestPostQuantumSecurity(t *testing.T) {
+	if bits, cat := PostQuantumSecurity(256); bits != 128 || cat != 5 {
+		t.Errorf("PostQuantumSecurity(256) = %v, %d", bits, cat)
+	}
+	if bits, cat := PostQuantumSecurity(100); bits != 50 || cat != 0 {
+		t.Errorf("PostQuantumSecurity(100) = %v, %d", bits, cat)
+	}
+}

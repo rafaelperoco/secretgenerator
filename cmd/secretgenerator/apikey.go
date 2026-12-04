@@ -33,6 +33,7 @@ type stdinAPIKeyRequest struct {
 	Length               *int     `json:"length,omitempty"`
 	MinEntropyBits       *float64 `json:"min_entropy_bits,omitempty"`
 	AllowWeak            *bool    `json:"allow_weak,omitempty"`
+	PQCategory           *int     `json:"pq_category,omitempty"`
 	RequireSchemaVersion *int     `json:"require_schema_version,omitempty"`
 }
 
@@ -67,6 +68,7 @@ Default length 32 base62 characters yields ~190 bits of entropy.`,
 		"minimum acceptable entropy in bits for the secret body; 0 disables")
 	cmd.Flags().BoolVar(&opts.AllowWeak, "allow-weak", false,
 		"permit generation below the entropy floor (emits a warning)")
+	addPQCategoryFlag(cmd, &opts.commonOpts)
 	addCommonFlags(cmd, &opts.commonOpts)
 	return cmd
 }
@@ -79,6 +81,10 @@ func runAPIKey(o apiKeyOptions) error {
 			return e.fail(ExitInvalidArgs, err)
 		}
 		applyStdinAPIKey(&o, req)
+		// errCtx holds a copy of commonOpts taken before stdin was applied;
+		// refresh it so emit() sees stdin-supplied require_schema_version
+		// and pq_category.
+		e.c = o.commonOpts
 	}
 	if o.Prefix == "" {
 		return e.fail(ExitInvalidArgs, fmt.Errorf("prefix must not be empty"))
@@ -103,6 +109,9 @@ func runAPIKey(o apiKeyOptions) error {
 	if o.MinEntropyBits > 0 && bits < o.MinEntropyBits && o.AllowWeak {
 		warnings = append(warnings,
 			fmt.Sprintf("entropy %.2f bits below floor %.2f (allow-weak set)", bits, o.MinEntropyBits))
+	}
+	if pqErr := enforcePQCategory(e, bits); pqErr != nil {
+		return pqErr
 	}
 
 	body, err := generator.Generate(generator.Request{
@@ -151,6 +160,9 @@ func applyStdinAPIKey(o *apiKeyOptions, r stdinAPIKeyRequest) {
 	}
 	if r.AllowWeak != nil {
 		o.AllowWeak = *r.AllowWeak
+	}
+	if r.PQCategory != nil {
+		o.PQCategory = *r.PQCategory
 	}
 	if r.RequireSchemaVersion != nil {
 		o.RequireSchemaVersion = *r.RequireSchemaVersion
