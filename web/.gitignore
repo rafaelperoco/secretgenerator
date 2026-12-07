@@ -34,3 +34,7 @@ pnpm-debug.log*
 
 # JSON Schemas — copied from ../schemas by `npm run build:llms`
 public/schemas/
+
+# playwright
+test-results/
+playwright-report/
