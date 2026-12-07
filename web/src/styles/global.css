@@ -44,3 +44,21 @@ body {
   background: var(--color-accent);
   color: var(--color-bg);
 }
+
+/* Generator auto-rotation countdown: a hairline that fills, then a new
+   value rotates in on animationend. */
+@keyframes sg-rotate {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.sg-rotate {
+  transform-origin: left;
+  animation-name: sg-rotate;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
