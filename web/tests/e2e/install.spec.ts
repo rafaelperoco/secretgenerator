@@ -23,6 +23,12 @@ test.describe("install section", () => {
     await expect(npm.locator("span.whitespace-nowrap", { hasText: /^--json$/ })).toHaveCount(1);
   });
 
+  test("the container tag matches ghcr.io, which has no v prefix", async ({ page }) => {
+    const card = page.locator("#install > div > div").filter({ hasText: "container" });
+    const cmd = await card.getByRole("button", { name: /copy/ }).getAttribute("data-copy");
+    expect(cmd).toMatch(/^docker run --rm ghcr\.io\/rafaelperoco\/secretgenerator:\d+\.\d+\.\d+ --json$/);
+  });
+
   test("every install card has a copy button", async ({ page }) => {
     await expect(page.locator("#install button[data-copy]")).toHaveCount(8);
   });

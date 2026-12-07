@@ -166,7 +166,7 @@ Current release: ${VERSION}. Site: ${SITE}. Source: ${REPO}.
 - [Homebrew](${SITE}/#install): \`brew install rafaelperoco/tap/secretgenerator\`
 - [Python](${SITE}/#install): \`pip install secretgenerator-py\`
 - [Rust](${SITE}/#install): \`cargo add secretgenerator\`
-- [Container](${SITE}/#install): \`docker pull ghcr.io/rafaelperoco/secretgenerator:${VERSION}\`
+- [Container](${SITE}/#install): \`docker pull ghcr.io/rafaelperoco/secretgenerator:${VERSION.replace(/^v/, "")}\`
 - [GitHub Actions](${SITE}/#install): \`uses: rafaelperoco/secretgenerator/.github/actions/setup-secretgenerator@${VERSION}\`
 
 ## Subcommands
