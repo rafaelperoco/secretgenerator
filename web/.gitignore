@@ -31,3 +31,6 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# JSON Schemas — copied from ../schemas by `npm run build:llms`
+public/schemas/
