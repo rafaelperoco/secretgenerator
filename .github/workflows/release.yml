@@ -268,6 +268,77 @@ jobs:
             npm publish --access public
           fi
 
+  # Lists the MCP server in the official registry
+  # (registry.modelcontextprotocol.io). The registry proves ownership of
+  # the io.github.rafaelperoco namespace through this workflow's OIDC
+  # token, and of the npm package through `mcpName` in mcp/package.json,
+  # which it reads from the version npm-publish-mcp just pushed.
+  mcp-registry-publish:
+    name: MCP registry publish
+    needs: [npm-publish-mcp]
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: mcp
+    env:
+      # Bump deliberately; the binary is verified against this tag below.
+      MCP_PUBLISHER_VERSION: v1.8.23
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.0.6
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl -fsSL -o "$archive" "$base/$archive"
+          curl -fsSL -o "$archive.sigstore.json" "$base/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "$archive"
+          tar -xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Set server.json version to the release tag
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${REF_NAME#v}"
+          jq --arg v "$VERSION" '.version = $v | .packages[0].version = $v' server.json > server.tmp
+          mv server.tmp server.json
+          cat server.json
+
+      - name: Wait for the npm version to be visible
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${REF_NAME#v}"
+          for _ in $(seq 1 30); do
+            got="$(npm view "@secretgenerator/mcp@${VERSION}" mcpName 2>/dev/null || true)"
+            [[ "$got" == "$(jq -r .name server.json)" ]] && exit 0
+            sleep 10
+          done
+          echo "npm never served @secretgenerator/mcp@${VERSION} with the expected mcpName" >&2
+          exit 1
+
+      - name: Publish
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
+
   # Publishes @secretgenerator/cli to npm. Critical: this job MUST run
   # AFTER the release job because the cli's postinstall hook downloads
   # archives from the GitHub release that the release job creates.

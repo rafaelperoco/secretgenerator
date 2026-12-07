@@ -13,7 +13,11 @@
       "include-v-in-tag": true,
       "changelog-path": "CHANGELOG.md",
       "bump-minor-pre-major": false,
-      "extra-files": ["README.md"]
+      "extra-files": [
+        "README.md",
+        { "type": "json", "path": "mcp/server.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "mcp/server.json", "jsonpath": "$.packages[0].version" }
+      ]
     }
   }
 }
