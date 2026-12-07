@@ -71,5 +71,29 @@ const ogImage = new URL("/og-image.png", site).href;
   </head>
   <body class="min-h-dvh bg-[var(--color-bg)] text-[var(--color-fg)]">
     <slot />
+    <script>
+      // One listener for every CopyButton on the page.
+      document.addEventListener("click", async (e) => {
+        const btn = (e.target as Element | null)?.closest<HTMLButtonElement>("button[data-copy]");
+        if (!btn) return;
+        const label = btn.querySelector<HTMLElement>("[data-copy-text]");
+        const idle = btn.dataset.label ?? "copy";
+        let ok = true;
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copy ?? "");
+        } catch {
+          ok = false;
+        }
+        if (label) label.textContent = ok ? "copied" : "press ⌘/ctrl+c";
+        btn.toggleAttribute("data-copied", ok);
+        clearTimeout(Number(btn.dataset.timer));
+        btn.dataset.timer = String(
+          setTimeout(() => {
+            if (label) label.textContent = idle;
+            btn.removeAttribute("data-copied");
+          }, 1600),
+        );
+      });
+    </script>
   </body>
 </html>

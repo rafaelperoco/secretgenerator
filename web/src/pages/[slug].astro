@@ -15,6 +15,8 @@ interface Props {
 const { entry } = Astro.props;
 const ghRepo = "https://github.com/rafaelperoco/secretgenerator";
 const otherEntries = SUBCOMMANDS.filter((s) => s.slug !== entry.slug);
+import CommandCard from "../components/CommandCard.astro";
+import CopyButton from "../components/CopyButton.astro";
 ---
 
 <Base
@@ -137,10 +139,7 @@ const otherEntries = SUBCOMMANDS.filter((s) => s.slug !== entry.slug);
       </h2>
       <div class="grid gap-3">
         {entry.cliExamples.map((ex) => (
-          <div class="border border-[var(--color-line)] rounded-lg p-4 bg-[var(--color-panel)] min-w-0">
-            <div class="text-xs font-mono text-[var(--color-mute)] mb-2">{ex.label}</div>
-            <pre class="font-mono text-[11px] sm:text-[12px] whitespace-pre-wrap break-all sm:break-normal sm:whitespace-pre sm:overflow-x-auto max-w-full">{ex.cmd}</pre>
-          </div>
+          <CommandCard label={ex.label} cmd={ex.cmd} />
         ))}
       </div>
     </section>
@@ -155,7 +154,10 @@ const otherEntries = SUBCOMMANDS.filter((s) => s.slug !== entry.slug);
           <div class="border border-[var(--color-line)] rounded-lg overflow-hidden bg-[var(--color-panel)] min-w-0">
             <div class="flex items-center justify-between px-4 py-2 border-b border-[var(--color-line)]">
               <span class="text-xs font-mono text-[var(--color-fg)]">{sn.language}</span>
-              <span class="text-[10px] font-mono text-[var(--color-mute)]">{sn.filename}</span>
+              <span class="flex items-center gap-3">
+                <span class="text-[10px] font-mono text-[var(--color-mute)]">{sn.filename}</span>
+                <CopyButton text={sn.code} />
+              </span>
             </div>
             <pre class="font-mono text-[11px] sm:text-[12px] whitespace-pre-wrap break-all sm:break-normal sm:whitespace-pre sm:overflow-x-auto px-4 py-3 max-w-full">{sn.code}</pre>
           </div>

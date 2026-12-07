@@ -16,6 +16,8 @@
 }
 
 html {
+  /* Anchor jumps land below the 48px sticky header. */
+  scroll-padding-top: 4rem;
   background: var(--color-bg);
   color: var(--color-fg);
   font-family: var(--font-sans);
@@ -30,6 +32,12 @@ body {
   overflow-x: hidden;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 ::selection {
