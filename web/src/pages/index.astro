@@ -7,6 +7,8 @@ import CommandCard from "../components/CommandCard.astro";
 import CopyButton from "../components/CopyButton.astro";
 
 const ghRepo = "https://github.com/rafaelperoco/secretgenerator";
+// Container tags on ghcr.io carry no "v" prefix (goreleaser publishes 2.3.0).
+const imageTag = version.replace(/^v/, "");
 const installCmd = `go install github.com/rafaelperoco/secretgenerator/cmd/secretgenerator@${version}`;
 
 const INSTALL: { label: string; cmd: string; note?: string }[] = [
@@ -16,7 +18,7 @@ const INSTALL: { label: string; cmd: string; note?: string }[] = [
   { label: "go install", cmd: installCmd },
   { label: "python (pypi)", cmd: "pip install secretgenerator-py", note: "Wraps the CLI with idiomatic Python." },
   { label: "rust (crates.io)", cmd: "cargo add secretgenerator", note: "Typed bindings around the CLI." },
-  { label: "container (distroless, multi-arch)", cmd: `docker run --rm ghcr.io/rafaelperoco/secretgenerator:${version} --json` },
+  { label: "container (distroless, multi-arch)", cmd: `docker run --rm ghcr.io/rafaelperoco/secretgenerator:${imageTag} --json` },
   { label: "github actions", cmd: `- uses: rafaelperoco/secretgenerator/.github/actions/setup-secretgenerator@${version}` },
 ];
 

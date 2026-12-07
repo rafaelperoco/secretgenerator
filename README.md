@@ -81,14 +81,16 @@ Full flag reference: [docs/SUBCOMMANDS.md](docs/SUBCOMMANDS.md).
 
 ## Install
 
+<!-- x-release-please-start-version -->
+
 | Method                 | Command                                                                           |
 | ---------------------- | --------------------------------------------------------------------------------- |
 | **npm (zero-install)** | `npx -y @secretgenerator/cli`                                                     |
 | **Homebrew**           | `brew install rafaelperoco/tap/secretgenerator`                                   |
 | **MCP server**         | `npx -y @secretgenerator/mcp`                                                     |
-| **Container**          | `docker run --rm ghcr.io/rafaelperoco/secretgenerator:v2.0.0`                     |
-| **Go install**         | `go install github.com/rafaelperoco/secretgenerator/cmd/secretgenerator@v2.0.0`   |
-| **GitHub Actions**     | `uses: rafaelperoco/secretgenerator/.github/actions/setup-secretgenerator@v2.0.0` |
+| **Container**          | `docker run --rm ghcr.io/rafaelperoco/secretgenerator:2.3.0`                     |
+| **Go install**         | `go install github.com/rafaelperoco/secretgenerator/cmd/secretgenerator@v2.3.0`   |
+| **GitHub Actions**     | `uses: rafaelperoco/secretgenerator/.github/actions/setup-secretgenerator@v2.3.0` |
 | **Python (PyPI)**      | `pip install secretgenerator-py` (CLI binary installed separately)                |
 | **Rust (crates.io)**   | `cargo add secretgenerator` (CLI binary installed separately)                     |
 | **Verified manual**    | See [verified install](#verified-install) below.                                  |
@@ -99,10 +101,10 @@ Every release is signed end-to-end. Verify before extracting:
 
 ```sh
 # 1. Download the artifacts.
-curl -LO https://github.com/rafaelperoco/secretgenerator/releases/download/v2.0.0/secretgenerator_2.0.0_linux_amd64.tar.gz
-curl -LO https://github.com/rafaelperoco/secretgenerator/releases/download/v2.0.0/checksums.txt
-curl -LO https://github.com/rafaelperoco/secretgenerator/releases/download/v2.0.0/checksums.txt.sig
-curl -LO https://github.com/rafaelperoco/secretgenerator/releases/download/v2.0.0/checksums.txt.pem
+curl -LO https://github.com/rafaelperoco/secretgenerator/releases/download/v2.3.0/secretgenerator_2.3.0_linux_amd64.tar.gz
+curl -LO https://github.com/rafaelperoco/secretgenerator/releases/download/v2.3.0/checksums.txt
+curl -LO https://github.com/rafaelperoco/secretgenerator/releases/download/v2.3.0/checksums.txt.sig
+curl -LO https://github.com/rafaelperoco/secretgenerator/releases/download/v2.3.0/checksums.txt.pem
 
 # 2. Verify the cosign signature (Sigstore/Fulcio + GitHub OIDC).
 cosign verify-blob \
@@ -116,17 +118,19 @@ cosign verify-blob \
 sha256sum -c checksums.txt --ignore-missing
 
 # 4. Extract and install.
-tar -xzf secretgenerator_2.0.0_linux_amd64.tar.gz
+tar -xzf secretgenerator_2.3.0_linux_amd64.tar.gz
 sudo mv secretgenerator /usr/local/bin/
 ```
 
 The container image is also signed:
 
 ```sh
-cosign verify ghcr.io/rafaelperoco/secretgenerator:v2.0.0 \
+cosign verify ghcr.io/rafaelperoco/secretgenerator:2.3.0 \
   --certificate-identity-regexp "https://github.com/rafaelperoco/secretgenerator/.github/workflows/release.yml@refs/tags/v.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 ```
+
+<!-- x-release-please-end -->
 
 Full procedure including SLSA provenance verification: [docs/AUDIT.md](docs/AUDIT.md).
 
