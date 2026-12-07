@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.rafaelperoco/secretgenerator",
+  "title": "secretgenerator",
+  "description": "Auditable CSPRNG credentials for agents: passwords, passphrases, API keys, PINs, entropy checks.",
+  "version": "2.3.0",
+  "websiteUrl": "https://secretgenerator.org",
+  "repository": {
+    "url": "https://github.com/rafaelperoco/secretgenerator",
+    "source": "github",
+    "id": "563420207",
+    "subfolder": "mcp"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@secretgenerator/mcp",
+      "version": "2.3.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

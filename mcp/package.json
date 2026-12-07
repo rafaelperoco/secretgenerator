@@ -2,6 +2,7 @@
   "name": "@secretgenerator/mcp",
   "version": "2.0.0",
   "description": "MCP server exposing secretgenerator CSPRNG-backed credential generation tools to Claude, Cursor, Cline, Zed, and other MCP-aware clients.",
+  "mcpName": "io.github.rafaelperoco/secretgenerator",
   "type": "module",
   "license": "MIT",
   "homepage": "https://secretgenerator.org",
