@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.0](https://github.com/rafaelperoco/secretgenerator/compare/v2.2.2...v2.3.0) (2026-12-07)
+
+
+### Added
+
+* copy buttons, auto-rotating generator, and Playwright e2e tests ([#242](https://github.com/rafaelperoco/secretgenerator/issues/242)) ([fe2c11f](https://github.com/rafaelperoco/secretgenerator/commit/fe2c11f6681a444910d2204caf42adc5c3b09f52))
+
+
+### Fixed
+
+* correct version and install list in llms.txt, publish the JSON Schema ([#243](https://github.com/rafaelperoco/secretgenerator/issues/243)) ([b2494c5](https://github.com/rafaelperoco/secretgenerator/commit/b2494c5afa095d7c2a9886a6f6c323c650878813))
+
 ## [2.2.2](https://github.com/rafaelperoco/secretgenerator/compare/v2.2.1...v2.2.2) (2026-12-04)
 
 
