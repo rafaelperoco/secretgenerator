@@ -13,7 +13,7 @@
 // from current state every time.
 
 import { execSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,12 +41,20 @@ function main() {
   writeLlmsTxt(help, docs);
   writeLlmsFullTxt(help, docs);
   writeRobotsTxt();
+  publishSchemas();
 
-  console.log("[build-llms-txt] wrote llms.txt, llms-full.txt, robots.txt");
+  console.log("[build-llms-txt] wrote llms.txt, llms-full.txt, robots.txt, schemas/");
 }
 
-// Read the current version from the most recent git tag, falling back to dev.
+// The release-please manifest is the source of truth (the same one
+// src/lib/release.ts reads). CI checks out shallow with no tags, so `git
+// describe` alone printed "dev" into llms.txt and agents copied `@dev`.
 function readVersion() {
+  const manifest = path.join(repoRoot, ".release-please-manifest.json");
+  if (existsSync(manifest)) {
+    const raw = JSON.parse(readFileSync(manifest, "utf8"))["."];
+    if (raw) return raw.startsWith("v") ? raw : `v${raw}`;
+  }
   try {
     const v = execSync("git describe --tags --abbrev=0", {
       cwd: repoRoot,
@@ -152,9 +160,14 @@ Current release: ${VERSION}. Site: ${SITE}. Source: ${REPO}.
 
 ## Install
 
+- [MCP server](${SITE}/#install): \`npx -y @secretgenerator/mcp\` (Claude Desktop, Claude Code, Cursor, Cline)
+- [npm](${SITE}/#install): \`npx -y @secretgenerator/cli password --json\`
 - [Go install](${SITE}/#install): \`go install ${REPO.replace("https://github.com/", "github.com/")}/cmd/secretgenerator@${VERSION}\`
-- [Homebrew](${SITE}/#install): \`brew tap rafaelperoco/tap && brew install secretgenerator\`
+- [Homebrew](${SITE}/#install): \`brew install rafaelperoco/tap/secretgenerator\`
+- [Python](${SITE}/#install): \`pip install secretgenerator-py\`
+- [Rust](${SITE}/#install): \`cargo add secretgenerator\`
 - [Container](${SITE}/#install): \`docker pull ghcr.io/rafaelperoco/secretgenerator:${VERSION}\`
+- [GitHub Actions](${SITE}/#install): \`uses: rafaelperoco/secretgenerator/.github/actions/setup-secretgenerator@${VERSION}\`
 
 ## Subcommands
 
@@ -341,4 +354,15 @@ Sitemap: ${SITE}/sitemap-index.xml
 # ${SITE}/llms-full.txt
 `;
   writeFileSync(path.join(publicDir, "robots.txt"), robots);
+}
+
+// Serve the JSON Schemas at /schemas/*, where the site, llms.txt and the
+// schema's own $id point.
+function publishSchemas() {
+  const src = path.join(repoRoot, "schemas");
+  const dest = path.join(publicDir, "schemas");
+  mkdirSync(dest, { recursive: true });
+  for (const f of readdirSync(src).filter((n) => n.endsWith(".json"))) {
+    copyFileSync(path.join(src, f), path.join(dest, f));
+  }
 }
