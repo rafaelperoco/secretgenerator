@@ -1,0 +1,29 @@
+---
+import CopyButton from "./CopyButton.astro";
+
+// A one-line shell command in a panel. The command wraps instead of
+// scrolling sideways, and the copy button copies it exactly as written.
+interface Props {
+  label: string;
+  cmd: string;
+  note?: string;
+  class?: string;
+}
+
+const { label, cmd, note, class: className = "" } = Astro.props;
+
+// Keep short tokens like `--json` or `-y` whole so a line never breaks on
+// their hyphen; long ones (URLs, image refs) may still break anywhere.
+const tokens = cmd.split(" ");
+---
+
+<div class:list={["flex flex-col border border-[var(--color-line)] rounded-lg p-4 sm:p-5 bg-[var(--color-panel)] min-w-0", className]}>
+  <div class="flex items-center justify-between gap-3 mb-3">
+    <span class="text-xs font-mono text-[var(--color-mute)]">{label}</span>
+    <CopyButton text={cmd} />
+  </div>
+  <pre class="font-mono text-[12px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] max-w-full"><span class="select-none text-[var(--color-mute)]">$ </span>{tokens.map((t, i) => (
+    <>{i > 0 && " "}{t.length <= 24 ? <span class="whitespace-nowrap">{t}</span> : t}</>
+  ))}</pre>
+  {note && <p class="text-[11px] text-[var(--color-mute)] mt-auto pt-3">{note}</p>}
+</div>

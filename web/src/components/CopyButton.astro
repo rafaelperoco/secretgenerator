@@ -1,0 +1,31 @@
+---
+// Copies `text` to the clipboard. Wired up by one delegated listener in
+// Base.astro, so it works in static markup without hydrating a framework.
+interface Props {
+  text: string;
+  label?: string;
+  class?: string;
+}
+
+const { text, label = "copy", class: className = "" } = Astro.props;
+---
+
+<button
+  type="button"
+  data-copy={text}
+  data-label={label}
+  aria-label={`${label} to clipboard`}
+  class:list={[
+    "shrink-0 inline-flex items-center gap-1.5 rounded-md border border-transparent px-2 py-1 -my-1 -mr-2",
+    "text-[11px] font-mono text-[var(--color-mute)] transition",
+    "hover:text-[var(--color-fg)] hover:border-[var(--color-line)] focus-visible:outline-none focus-visible:border-[var(--color-accent)] focus-visible:text-[var(--color-fg)]",
+    "data-[copied]:text-[var(--color-ok)]",
+    className,
+  ]}
+>
+  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2">
+    <rect x="3.5" y="3.5" width="7" height="7" rx="1.2" />
+    <path d="M8.5 1.5h-6a1 1 0 0 0-1 1v6" />
+  </svg>
+  <span data-copy-text>{label}</span>
+</button>

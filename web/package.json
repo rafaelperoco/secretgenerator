@@ -14,7 +14,8 @@
     "build:og": "node scripts/build-og-image.mjs",
     "build:rss": "node scripts/build-releases-rss.mjs",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",
@@ -35,5 +36,8 @@
     "js-yaml": "^4.3.2",
     "postcss": "^8.5.23",
     "@babel/core": "^7.29.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
   }
 }

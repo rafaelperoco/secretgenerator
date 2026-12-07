@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   loadWasm,
   unwrap,
@@ -63,6 +63,15 @@ const SUBCOMMAND_HINT: Record<Subcommand, string> = {
   pin: "6 digits, ~20 bits — PINs are intrinsically weak; safe only with rate-limited verifiers",
 };
 
+// How long each credential stays on screen before the next one rotates in.
+const ROTATE_MS = 4000;
+// How long the reveal animation takes when a new value arrives.
+const SCRAMBLE_MS = 650;
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 export type GeneratorProps = {
   /** Subcommand selected when the component mounts. Defaults to "password". */
   initial?: Subcommand;
@@ -74,6 +83,36 @@ export default function Generator({ initial = "password" }: GeneratorProps) {
   const [copied, setCopied] = useState<"password" | "json" | null>(null);
   const [profiles, setProfiles] = useState<AttackerProfile[]>([]);
   const liveRegion = useRef<HTMLDivElement>(null);
+  const outputRef = useRef<HTMLDivElement>(null);
+  const activeRef = useRef(active);
+  activeRef.current = active;
+
+  // Auto-rotation. `auto` is the visitor's choice; `hold` pauses it while
+  // they point at, focus or select inside the output so the value they are
+  // reading or copying never changes under them.
+  const [reduced] = useState(prefersReducedMotion);
+  const [auto, setAuto] = useState(() => !prefersReducedMotion());
+  const [hover, setHover] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [selecting, setSelecting] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [cycle, setCycle] = useState(0);
+  const running = auto && !hover && !focused && !selecting && !hidden && state.kind === "ready";
+
+  useEffect(() => {
+    const onVisibility = () => setHidden(document.visibilityState === "hidden");
+    const onSelection = () => {
+      const sel = document.getSelection();
+      const el = outputRef.current;
+      setSelecting(!!sel && !sel.isCollapsed && !!el && el.contains(sel.anchorNode));
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("selectionchange", onSelection);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("selectionchange", onSelection);
+    };
+  }, []);
 
   // Generate on mount and whenever the active subcommand changes.
   useEffect(() => {
@@ -90,6 +129,7 @@ export default function Generator({ initial = "password" }: GeneratorProps) {
         const cracks = m.crackTimes(result.entropy_bits);
         const pq = m.pqSecurity(result.entropy_bits);
         setState({ kind: "ready", result, cracks, pq });
+        setCycle((c) => c + 1);
       } catch (err) {
         if (!cancelled) {
           setState({
@@ -111,15 +151,20 @@ export default function Generator({ initial = "password" }: GeneratorProps) {
     return () => clearTimeout(t);
   }, [copied]);
 
-  async function regenerate() {
-    setState({ kind: "loading" });
+  // Swap in a fresh credential without a loading flash, so the panel keeps
+  // its size. Only a manual regenerate is announced to screen readers; the
+  // automatic rotation would be noise.
+  const refresh = useCallback(async (announce: boolean) => {
+    const forTab = activeRef.current;
     try {
       const m = await loadWasm();
-      const result = await DEFAULTS[active]();
+      const result = await DEFAULTS[forTab]();
+      if (activeRef.current !== forTab) return;
       const cracks = m.crackTimes(result.entropy_bits);
       const pq = m.pqSecurity(result.entropy_bits);
       setState({ kind: "ready", result, cracks, pq });
-      if (liveRegion.current) {
+      setCycle((c) => c + 1);
+      if (announce && liveRegion.current) {
         liveRegion.current.textContent = "regenerated";
       }
     } catch (err) {
@@ -128,6 +173,10 @@ export default function Generator({ initial = "password" }: GeneratorProps) {
         message: err instanceof Error ? err.message : String(err),
       });
     }
+  }, []);
+
+  function regenerate() {
+    void refresh(true);
   }
 
   async function copyPassword() {
@@ -167,7 +216,21 @@ export default function Generator({ initial = "password" }: GeneratorProps) {
       <p className="text-xs text-[var(--color-mute)]">{SUBCOMMAND_HINT[active]}</p>
 
       {/* Output */}
-      <div className="rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] p-4 sm:p-5 min-w-0">
+      <div
+        ref={outputRef}
+        className="relative overflow-hidden rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)] p-4 sm:p-5 min-w-0"
+        onPointerEnter={(e) => e.pointerType === "mouse" && setHover(true)}
+        onPointerLeave={() => setHover(false)}
+        onFocus={(e) => {
+          // Hold for keyboard focus only: a mouse click on copy is already
+          // covered by hover, and the rotation toggle must never hold itself.
+          const t = e.target as HTMLElement;
+          setFocused(t.matches(":focus-visible") && !t.closest("[data-rotate-toggle]"));
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
+        }}
+      >
         {state.kind === "loading" && (
           <div className="font-mono text-sm text-[var(--color-mute)] flex items-center gap-3">
             <span className="inline-block h-2 w-2 rounded-full bg-[var(--color-accent)] animate-pulse" />
@@ -197,6 +260,17 @@ export default function Generator({ initial = "password" }: GeneratorProps) {
                     <span className="hidden sm:inline">↻ regenerate</span>
                   </button>
                   <button
+                    onClick={() => setAuto((a) => !a)}
+                    aria-pressed={auto}
+                    data-rotate-toggle
+                    className="text-xs sm:text-[11px] font-mono text-[var(--color-mute)] hover:text-[var(--color-fg)] active:text-[var(--color-fg)] transition py-1"
+                    aria-label={auto ? "pause automatic rotation" : "resume automatic rotation"}
+                    title={auto ? "pause: keep this value on screen" : `rotate a new value every ${ROTATE_MS / 1000}s`}
+                  >
+                    <span aria-hidden="true">{auto ? "❚❚" : "▶"}</span>
+                    <span className="hidden sm:inline"> {auto ? (running ? "auto" : "held") : "auto off"}</span>
+                  </button>
+                  <button
                     onClick={copyPassword}
                     className="text-xs sm:text-[11px] font-mono text-[var(--color-mute)] hover:text-[var(--color-fg)] active:text-[var(--color-fg)] transition py-1"
                     aria-label="copy generated credential"
@@ -205,8 +279,8 @@ export default function Generator({ initial = "password" }: GeneratorProps) {
                   </button>
                 </div>
               </div>
-              <div className="font-mono text-sm sm:text-base md:text-lg break-all leading-relaxed text-[var(--color-fg)] select-all">
-                {state.result.password}
+              <div className="font-mono text-sm sm:text-base md:text-lg break-all leading-relaxed text-[var(--color-fg)] select-all tabular-nums">
+                <Scramble value={state.result.password ?? ""} animate={!reduced} />
               </div>
             </div>
 
@@ -267,6 +341,19 @@ export default function Generator({ initial = "password" }: GeneratorProps) {
               </div>
             )}
           </div>
+        )}
+        {state.kind === "ready" && auto && (
+          <div
+            key={cycle}
+            aria-hidden="true"
+            className="sg-rotate absolute left-0 bottom-0 h-px w-full bg-[var(--color-accent)]"
+            style={{
+              animationDuration: `${ROTATE_MS}ms`,
+              animationPlayState: running ? "running" : "paused",
+              opacity: running ? 0.9 : 0.35,
+            }}
+            onAnimationEnd={() => void refresh(false)}
+          />
         )}
       </div>
 
@@ -377,6 +464,61 @@ export default function Generator({ initial = "password" }: GeneratorProps) {
 
       <div ref={liveRegion} className="sr-only" aria-live="polite" />
     </div>
+  );
+}
+
+// Shows `value`, and when it changes, reveals it left to right with the
+// unrevealed tail cycling through random look-alike characters. Purely
+// cosmetic: the real value is rendered for assistive tech and is what the
+// copy button and text selection get once the reveal finishes.
+const LOOKALIKE = {
+  digit: "0123456789",
+  alnum: "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789",
+  symbol: "!#$%&*+=?@^~",
+};
+
+function randomFrom(pool: string): string {
+  const n = new Uint32Array(1);
+  crypto.getRandomValues(n);
+  return pool[n[0] % pool.length];
+}
+
+function lookalike(ch: string): string {
+  if (/[0-9]/.test(ch)) return randomFrom(LOOKALIKE.digit);
+  if (/[A-Za-z]/.test(ch)) return randomFrom(LOOKALIKE.alnum);
+  if (ch === "-" || ch === "_" || ch === " ") return ch; // keep separators still
+  return randomFrom(LOOKALIKE.symbol);
+}
+
+function Scramble({ value, animate }: { value: string; animate: boolean }) {
+  const [shown, setShown] = useState(value);
+  const first = useRef(true);
+
+  useEffect(() => {
+    if (first.current || !animate) {
+      first.current = false;
+      setShown(value);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / SCRAMBLE_MS);
+      const revealed = Math.floor(t * value.length);
+      let out = value.slice(0, revealed);
+      for (let i = revealed; i < value.length; i++) out += lookalike(value[i]);
+      setShown(out);
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, animate]);
+
+  return (
+    <>
+      <span aria-hidden="true">{shown}</span>
+      <span className="sr-only">{value}</span>
+    </>
   );
 }
 
