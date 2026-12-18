@@ -1,5 +1,7 @@
 # @secretgenerator/mcp
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-rafaelperoco-secretgenerator-dee1474e/badge.svg)](https://www.tensorblock.co/mcp/servers/github-rafaelperoco-secretgenerator-dee1474e)
+
 MCP server exposing [secretgenerator](https://secretgenerator.org) credential
 generation primitives to Claude, Cursor, Cline, Zed, Continue.dev, and any
 other [Model Context Protocol](https://modelcontextprotocol.io/) client.
